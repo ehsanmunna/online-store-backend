@@ -5,6 +5,7 @@ import { Product } from '../products/product.entity';
 import { User } from '../users/user.entity';
 import { Order } from '../orders/order.entity';
 import { OrderItem } from '../orders/order-item.entity';
+import { Supplier } from '../suppliers/supplier.entity';
 import { ensureSchemaExists } from './ensure-schema';
 
 export async function buildTypeOrmOptions(configService: ConfigService): Promise<TypeOrmModuleOptions> {
@@ -25,7 +26,7 @@ export async function buildTypeOrmOptions(configService: ConfigService): Promise
     password,
     database,
     schema,
-    entities: [Category, Product, User, Order, OrderItem],
+    entities: [Category, Product, User, Order, OrderItem, Supplier],
     // Scaffold project: schema is kept in sync automatically instead of via migrations.
     // Swap to migrations before running this against real production data.
     synchronize: true,

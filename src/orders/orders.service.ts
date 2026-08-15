@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, In, Repository } from 'typeorm';
 import { randomUUID } from 'crypto';
@@ -11,12 +11,16 @@ import { CreateOrderDto } from './dto/create-order.dto';
 import { QueryOrdersDto } from './dto/query-orders.dto';
 import { OrderDto, OrderItemDto } from './dto/order.dto';
 import { PagedResultDto } from '../common/dto/paged-result.dto';
+import { OrderEventPublisher } from '../messaging/order-event.publisher';
 
 @Injectable()
 export class OrdersService {
+  private readonly logger = new Logger(OrdersService.name);
+
   constructor(
     @InjectRepository(Order) private readonly ordersRepository: Repository<Order>,
-    private readonly dataSource: DataSource
+    private readonly dataSource: DataSource,
+    private readonly orderEventPublisher: OrderEventPublisher
   ) {}
 
   async findAll(userId: string, query: QueryOrdersDto): Promise<PagedResultDto<OrderDto>> {
@@ -68,8 +72,12 @@ export class OrdersService {
     return toDto(order);
   }
 
-  async create(userId: string, dto: CreateOrderDto): Promise<OrderDto> {
-    return this.dataSource.transaction(async (manager) => {
+  async create(
+    userId: string,
+    dto: CreateOrderDto,
+    userInfo: { email: string; firstName: string; lastName: string }
+  ): Promise<OrderDto> {
+    const result = await this.dataSource.transaction(async (manager) => {
       const productRepo = manager.getRepository(Product);
       const orderRepo = manager.getRepository(Order);
 
@@ -125,6 +133,35 @@ export class OrdersService {
       saved.userId = userId;
       return toDto(saved);
     });
+
+    try {
+      await this.orderEventPublisher.publishOrderCreated({
+        orderNumber: result.orderNumber,
+        customerName: `${userInfo.firstName} ${userInfo.lastName}`,
+        customerEmail: userInfo.email,
+        shippingAddress: {
+          fullName: dto.shippingFullName,
+          addressLine1: dto.shippingAddressLine1,
+          addressLine2: dto.shippingAddressLine2 ?? null,
+          city: dto.shippingCity,
+          postalCode: dto.shippingPostalCode,
+          phone: dto.shippingPhone
+        },
+        items: result.items.map((i) => ({
+          productId: i.productId,
+          productName: i.productName,
+          quantity: i.quantity,
+          unitPrice: i.unitPrice
+        })),
+        totalAmount: result.totalAmount,
+        createdAt: result.createdAt
+      });
+      this.logger.log(`Published order.created event for order ${result.orderNumber}`);
+    } catch (err) {
+      this.logger.error(`Failed to publish order.created event for ${result.orderNumber}`, (err as Error)?.stack);
+    }
+
+    return result;
   }
 }
 

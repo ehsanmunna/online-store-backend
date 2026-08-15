@@ -2,6 +2,7 @@ import { Column, Entity, Index, JoinColumn, ManyToOne, RelationId } from 'typeor
 import { BaseEntity } from '../common/base.entity';
 import { Category } from '../categories/category.entity';
 import { DecimalTransformer } from '../common/decimal.transformer';
+import { Supplier } from '../suppliers/supplier.entity';
 
 @Entity('products')
 export class Product extends BaseEntity {
@@ -50,4 +51,11 @@ export class Product extends BaseEntity {
 
   @RelationId((product: Product) => product.category)
   categoryId: string;
+
+  @ManyToOne(() => Supplier, supplier => supplier.products, { nullable: true, onDelete: 'RESTRICT' })
+  @JoinColumn({ name: 'supplier_id' })
+  supplier: Supplier;
+
+  @RelationId((product: Product) => product.supplier)
+  supplierId: string;
 }

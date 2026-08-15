@@ -11,7 +11,9 @@ export class ProductsService {
   constructor(@InjectRepository(Product) private readonly productsRepository: Repository<Product>) {}
 
   async findAll(query: QueryProductsDto): Promise<PagedResultDto<ProductDto>> {
-    const qb = this.productsRepository.createQueryBuilder('product').leftJoinAndSelect('product.category', 'category');
+    const qb = this.productsRepository.createQueryBuilder('product')
+      .leftJoinAndSelect('product.category', 'category')
+      .leftJoinAndSelect('product.supplier', 'supplier');
 
     if (query.categoryId) {
       qb.andWhere('product.category_id = :categoryId', { categoryId: query.categoryId });
@@ -56,7 +58,7 @@ export class ProductsService {
   }
 
   async findById(id: string): Promise<ProductDto> {
-    const product = await this.productsRepository.findOne({ where: { id }, relations: ['category'] });
+    const product = await this.productsRepository.findOne({ where: { id }, relations: ['category', 'supplier'] });
 
     if (!product) {
       throw new NotFoundException(`Product with id '${id}' was not found.`);
@@ -81,6 +83,7 @@ function toDto(product: Product): ProductDto {
     isFeatured: product.isFeatured,
     categoryId: product.categoryId,
     categoryName: product.category?.name ?? '',
+    supplier: product.supplier ? { id: product.supplier.id, name: product.supplier.name } : null,
     createdAt: product.createdAt.toISOString()
   };
 }

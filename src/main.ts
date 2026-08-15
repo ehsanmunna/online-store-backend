@@ -27,7 +27,7 @@ async function bootstrap() {
   });
 
   const swaggerConfig = new DocumentBuilder()
-    .setTitle('Frozen Store API')
+    .setTitle('My Store')
     .setDescription('Storefront-facing API: products, categories, auth, and orders.')
     .setVersion('1.0')
     .addBearerAuth()
@@ -38,7 +38,7 @@ async function bootstrap() {
   const port = configService.get<number>('PORT', 4000);
   await app.listen(port);
   // eslint-disable-next-line no-console
-  console.log(`Frozen store API listening on http://localhost:${port}/api`);
+  console.log(`My Store API listening on http://localhost:${port}/api`);
   // eslint-disable-next-line no-console
   console.log(`Swagger docs at http://localhost:${port}/swagger`);
 }

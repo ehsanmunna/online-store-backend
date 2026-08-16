@@ -104,7 +104,7 @@ export class CatalogSyncConsumer implements OnModuleInit, OnModuleDestroy {
       this.channel?.ack(message);
     } catch (err) {
       this.logger.error(`Failed to process catalog event '${message.fields.routingKey}'`, (err as Error)?.stack);
-      this.channel?.nack(message, false, true);
+      this.channel?.nack(message, false, false);
     }
   }
 

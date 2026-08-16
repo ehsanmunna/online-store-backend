@@ -15,8 +15,9 @@ export async function buildTypeOrmOptions(configService: ConfigService): Promise
   const password = configService.getOrThrow<string>('DB_PASSWORD');
   const database = configService.getOrThrow<string>('DB_NAME');
   const schema = configService.get<string>('DB_SCHEMA', 'shop');
+  const ssl = configService.get<string>('DB_SSL', 'false') === 'true';
 
-  await ensureSchemaExists({ host, port, username, password, database, schema });
+  await ensureSchemaExists({ host, port, username, password, database, schema, ssl });
 
   return {
     type: 'postgres',
@@ -26,6 +27,7 @@ export async function buildTypeOrmOptions(configService: ConfigService): Promise
     password,
     database,
     schema,
+    ssl: ssl ? { rejectUnauthorized: false } : false,
     entities: [Category, Product, User, Order, OrderItem, Supplier],
     // Scaffold project: schema is kept in sync automatically instead of via migrations.
     // Swap to migrations before running this against real production data.

@@ -7,6 +7,7 @@ export interface EnsureSchemaOptions {
   password: string;
   database: string;
   schema: string;
+  ssl?: boolean;
 }
 
 // TypeORM's `synchronize: true` assumes the target schema already exists and
@@ -18,7 +19,8 @@ export async function ensureSchemaExists(options: EnsureSchemaOptions): Promise<
     port: options.port,
     username: options.username,
     password: options.password,
-    database: options.database
+    database: options.database,
+    ssl: options.ssl ? { rejectUnauthorized: false } : false
   });
 
   await dataSource.initialize();

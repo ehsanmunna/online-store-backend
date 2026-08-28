@@ -19,4 +19,8 @@ export class UsersService {
     const user = this.usersRepository.create({ ...data, email: data.email.toLowerCase() });
     return this.usersRepository.save(user);
   }
+
+  async updatePassword(id: string, passwordHash: string): Promise<void> {
+    await this.usersRepository.update(id, { passwordHash });
+  }
 }

@@ -6,6 +6,7 @@ import { User } from '../users/user.entity';
 import { Order } from '../orders/order.entity';
 import { OrderItem } from '../orders/order-item.entity';
 import { Supplier } from '../suppliers/supplier.entity';
+import { PasswordResetToken } from '../tokens/password-reset-token.entity';
 import { ensureSchemaExists } from './ensure-schema';
 
 export async function buildTypeOrmOptions(configService: ConfigService): Promise<TypeOrmModuleOptions> {
@@ -28,7 +29,7 @@ export async function buildTypeOrmOptions(configService: ConfigService): Promise
     database,
     schema,
     ssl: ssl ? { rejectUnauthorized: false } : false,
-    entities: [Category, Product, User, Order, OrderItem, Supplier],
+    entities: [Category, Product, User, Order, OrderItem, Supplier, PasswordResetToken],
     // Scaffold project: schema is kept in sync automatically instead of via migrations.
     // Swap to migrations before running this against real production data.
     synchronize: true,

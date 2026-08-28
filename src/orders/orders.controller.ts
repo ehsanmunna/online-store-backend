@@ -27,10 +27,6 @@ export class OrdersController {
 
   @Post()
   create(@CurrentUser() user: JwtPayload, @Body() dto: CreateOrderDto): Promise<OrderDto> {
-    return this.ordersService.create(user.sub, dto, {
-      email: user.email,
-      firstName: user.firstName,
-      lastName: user.lastName
-    });
+    return this.ordersService.create(user.sub, dto);
   }
 }

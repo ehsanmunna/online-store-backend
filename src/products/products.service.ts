@@ -12,15 +12,14 @@ export class ProductsService {
 
   async findAll(query: QueryProductsDto): Promise<PagedResultDto<ProductDto>> {
     const qb = this.productsRepository.createQueryBuilder('product')
-      .leftJoinAndSelect('product.category', 'category')
-      .leftJoinAndSelect('product.supplier', 'supplier');
+      .leftJoinAndSelect('product.category', 'category');
 
     if (query.categoryId) {
-      qb.andWhere('product.category_id = :categoryId', { categoryId: query.categoryId });
+      qb.andWhere('product."CategoryId" = :categoryId', { categoryId: query.categoryId });
     }
 
     if (query.isActive !== undefined) {
-      qb.andWhere('product.is_active = :isActive', { isActive: query.isActive === 'true' });
+      qb.andWhere('product."IsActive" = :isActive', { isActive: query.isActive === 'true' });
     }
 
     if (query.search) {
@@ -32,11 +31,11 @@ export class ProductsService {
       const namePattern = `%${query.search}%`;
       const prefixPattern = `${query.search}%`;
 
-      qb.andWhere('(product.name ILIKE :namePattern OR product.sku ILIKE :prefixPattern)', {
+      qb.andWhere('(product."Name" ILIKE :namePattern OR product."Sku" ILIKE :prefixPattern)', {
         namePattern,
         prefixPattern
       }).addSelect(
-        'CASE WHEN product.name ILIKE :prefixPattern OR product.sku ILIKE :prefixPattern THEN 0 ELSE 1 END',
+        'CASE WHEN product."Name" ILIKE :prefixPattern OR product."Sku" ILIKE :prefixPattern THEN 0 ELSE 1 END',
         'search_rank'
       );
     }
@@ -58,7 +57,7 @@ export class ProductsService {
   }
 
   async findById(id: string): Promise<ProductDto> {
-    const product = await this.productsRepository.findOne({ where: { id }, relations: ['category', 'supplier'] });
+    const product = await this.productsRepository.findOne({ where: { id }, relations: ['category'] });
 
     if (!product) {
       throw new NotFoundException(`Product with id '${id}' was not found.`);
@@ -83,7 +82,6 @@ function toDto(product: Product): ProductDto {
     isFeatured: product.isFeatured,
     categoryId: product.categoryId,
     categoryName: product.category?.name ?? '',
-    supplier: product.supplier ? { id: product.supplier.id, name: product.supplier.name } : null,
     createdAt: product.createdAt.toISOString()
   };
 }

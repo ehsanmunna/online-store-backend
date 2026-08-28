@@ -12,6 +12,5 @@ export class ProductDto {
   isFeatured: boolean;
   categoryId: string;
   categoryName: string;
-  supplier: { id: string; name: string } | null;
   createdAt: string;
 }

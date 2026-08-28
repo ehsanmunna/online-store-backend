@@ -2,20 +2,20 @@ import { Column, Entity, Index, JoinColumn, ManyToOne, OneToMany, RelationId } f
 import { BaseEntity } from '../common/base.entity';
 import { Product } from '../products/product.entity';
 
-@Entity('categories')
+@Entity('Categories')
 export class Category extends BaseEntity {
-  @Column()
+  @Column({ name: 'Name' })
   name: string;
 
   @Index({ unique: true })
-  @Column()
+  @Column({ name: 'Slug' })
   slug: string;
 
-  @Column({ type: 'text', nullable: true })
+  @Column({ name: 'Description', type: 'text', nullable: true })
   description: string | null;
 
   @ManyToOne(() => Category, (category) => category.subCategories, { nullable: true, onDelete: 'RESTRICT' })
-  @JoinColumn({ name: 'parent_category_id' })
+  @JoinColumn({ name: 'ParentCategoryId' })
   parentCategory: Category | null;
 
   @RelationId((category: Category) => category.parentCategory)

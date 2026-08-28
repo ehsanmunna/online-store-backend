@@ -2,29 +2,28 @@ import { Column, Entity, Index, JoinColumn, ManyToOne, RelationId } from 'typeor
 import { BaseEntity } from '../common/base.entity';
 import { Category } from '../categories/category.entity';
 import { DecimalTransformer } from '../common/decimal.transformer';
-import { Supplier } from '../suppliers/supplier.entity';
 
-@Entity('products')
+@Entity('Products')
 export class Product extends BaseEntity {
-  @Column()
+  @Column({ name: 'Name' })
   name: string;
 
   @Index({ unique: true })
-  @Column()
+  @Column({ name: 'Slug' })
   slug: string;
 
-  @Column({ type: 'text', nullable: true })
+  @Column({ name: 'Description', type: 'text', nullable: true })
   description: string | null;
 
   @Index({ unique: true })
-  @Column()
+  @Column({ name: 'Sku' })
   sku: string;
 
-  @Column({ type: 'decimal', precision: 18, scale: 2, transformer: DecimalTransformer })
+  @Column({ name: 'Price', type: 'decimal', precision: 18, scale: 2, transformer: DecimalTransformer })
   price: number;
 
   @Column({
-    name: 'compare_at_price',
+    name: 'CompareAtPrice',
     type: 'decimal',
     precision: 18,
     scale: 2,
@@ -33,29 +32,22 @@ export class Product extends BaseEntity {
   })
   compareAtPrice: number | null;
 
-  @Column({ name: 'stock_quantity', type: 'int', default: 0 })
+  @Column({ name: 'StockQuantity', type: 'int', default: 0 })
   stockQuantity: number;
 
-  @Column({ name: 'image_url', type: 'text', nullable: true })
+  @Column({ name: 'ImageUrl', type: 'text', nullable: true })
   imageUrl: string | null;
 
-  @Column({ name: 'is_active', default: true })
+  @Column({ name: 'IsActive', default: true })
   isActive: boolean;
 
-  @Column({ name: 'is_featured', default: false })
+  @Column({ name: 'IsFeatured', default: false })
   isFeatured: boolean;
 
   @ManyToOne(() => Category, (category) => category.products, { onDelete: 'RESTRICT' })
-  @JoinColumn({ name: 'category_id' })
+  @JoinColumn({ name: 'CategoryId' })
   category: Category;
 
   @RelationId((product: Product) => product.category)
   categoryId: string;
-
-  @ManyToOne(() => Supplier, supplier => supplier.products, { nullable: true, onDelete: 'RESTRICT' })
-  @JoinColumn({ name: 'supplier_id' })
-  supplier: Supplier;
-
-  @RelationId((product: Product) => product.supplier)
-  supplierId: string;
 }

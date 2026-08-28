@@ -12,7 +12,7 @@ export class CategoriesService {
     const categories = await this.categoriesRepository
       .createQueryBuilder('category')
       .loadRelationCountAndMap('category.productCount', 'category.products', 'product', (qb) =>
-        qb.andWhere('product.is_active = true')
+        qb.andWhere('product."IsActive" = true')
       )
       .orderBy('category.name', 'ASC')
       .getMany();
@@ -24,7 +24,7 @@ export class CategoriesService {
     const category = await this.categoriesRepository
       .createQueryBuilder('category')
       .loadRelationCountAndMap('category.productCount', 'category.products', 'product', (qb) =>
-        qb.andWhere('product.is_active = true')
+        qb.andWhere('product."IsActive" = true')
       )
       .where('category.id = :id', { id })
       .getOne();

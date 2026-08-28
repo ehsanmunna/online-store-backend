@@ -1,49 +1,50 @@
-import { Column, Entity, Index, JoinColumn, ManyToOne, OneToMany, RelationId } from 'typeorm';
+import { Column, Entity, Index, OneToMany } from 'typeorm';
 import { BaseEntity } from '../common/base.entity';
-import { User } from '../users/user.entity';
 import { OrderItem } from './order-item.entity';
 import { OrderStatus } from './order-status.enum';
 import { DecimalTransformer } from '../common/decimal.transformer';
 
-@Entity('orders')
+@Entity('Orders')
 export class Order extends BaseEntity {
   @Index({ unique: true })
-  @Column({ name: 'order_number' })
+  @Column({ name: 'OrderNumber' })
   orderNumber: string;
 
-  @ManyToOne(() => User, { onDelete: 'RESTRICT' })
-  @JoinColumn({ name: 'user_id' })
-  user: User;
-
-  @RelationId((order: Order) => order.user)
+  @Column({ name: 'UserId', type: 'uuid' })
   userId: string;
 
-  @Column({ type: 'enum', enum: OrderStatus, default: OrderStatus.Pending })
+  @Column({ name: 'Status', type: 'varchar', length: 50, default: OrderStatus.Pending })
   status: OrderStatus;
 
-  @Column({ name: 'shipping_full_name' })
+  @Column({ name: 'ShippingFullName' })
   shippingFullName: string;
 
-  @Column({ name: 'shipping_address_line1' })
+  @Column({ name: 'ShippingAddressLine1' })
   shippingAddressLine1: string;
 
-  @Column({ name: 'shipping_address_line2', type: 'varchar', nullable: true })
+  @Column({ name: 'ShippingAddressLine2', type: 'varchar', nullable: true })
   shippingAddressLine2: string | null;
 
-  @Column({ name: 'shipping_city' })
+  @Column({ name: 'ShippingCity' })
   shippingCity: string;
 
-  @Column({ name: 'shipping_postal_code' })
+  @Column({ name: 'ShippingState', type: 'varchar', nullable: true })
+  shippingState: string | null;
+
+  @Column({ name: 'ShippingPostalCode' })
   shippingPostalCode: string;
 
-  @Column({ name: 'shipping_phone' })
+  @Column({ name: 'ShippingCountry', type: 'varchar', nullable: true })
+  shippingCountry: string | null;
+
+  @Column({ name: 'ShippingPhone' })
   shippingPhone: string;
 
-  @Column({ name: 'sub_total', type: 'decimal', precision: 18, scale: 2, transformer: DecimalTransformer })
+  @Column({ name: 'SubTotal', type: 'decimal', precision: 18, scale: 2, transformer: DecimalTransformer })
   subTotal: number;
 
   @Column({
-    name: 'shipping_cost',
+    name: 'ShippingCost',
     type: 'decimal',
     precision: 18,
     scale: 2,
@@ -52,10 +53,10 @@ export class Order extends BaseEntity {
   })
   shippingCost: number;
 
-  @Column({ type: 'decimal', precision: 18, scale: 2, default: 0, transformer: DecimalTransformer })
+  @Column({ name: 'Tax', type: 'decimal', precision: 18, scale: 2, default: 0, transformer: DecimalTransformer })
   tax: number;
 
-  @Column({ name: 'total_amount', type: 'decimal', precision: 18, scale: 2, transformer: DecimalTransformer })
+  @Column({ name: 'TotalAmount', type: 'decimal', precision: 18, scale: 2, transformer: DecimalTransformer })
   totalAmount: number;
 
   @OneToMany(() => OrderItem, (item) => item.order, { cascade: true })

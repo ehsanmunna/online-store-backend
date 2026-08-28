@@ -7,8 +7,6 @@ import { UsersModule } from './users/users.module';
 import { ProductsModule } from './products/products.module';
 import { CategoriesModule } from './categories/categories.module';
 import { OrdersModule } from './orders/orders.module';
-import { SyncModule } from './sync/sync.module';
-import { SuppliersModule } from './suppliers/suppliers.module';
 import { TokensModule } from './tokens/tokens.module';
 
 @Module({
@@ -24,8 +22,6 @@ import { TokensModule } from './tokens/tokens.module';
     ProductsModule,
     CategoriesModule,
     OrdersModule,
-    SyncModule,
-    SuppliersModule,
     TokensModule
   ]
 })

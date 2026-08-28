@@ -1,11 +1,11 @@
 import { ConfigService } from '@nestjs/config';
+import { DataSource } from 'typeorm';
 import { TypeOrmModuleOptions } from '@nestjs/typeorm';
 import { Category } from '../categories/category.entity';
 import { Product } from '../products/product.entity';
 import { User } from '../users/user.entity';
 import { Order } from '../orders/order.entity';
 import { OrderItem } from '../orders/order-item.entity';
-import { Supplier } from '../suppliers/supplier.entity';
 import { PasswordResetToken } from '../tokens/password-reset-token.entity';
 import { ensureSchemaExists } from './ensure-schema';
 
@@ -15,24 +15,30 @@ export async function buildTypeOrmOptions(configService: ConfigService): Promise
   const username = configService.getOrThrow<string>('DB_USERNAME');
   const password = configService.getOrThrow<string>('DB_PASSWORD');
   const database = configService.getOrThrow<string>('DB_NAME');
-  const schema = configService.get<string>('DB_SCHEMA', 'shop');
   const ssl = configService.get<string>('DB_SSL', 'false') === 'true';
 
-  await ensureSchemaExists({ host, port, username, password, database, schema, ssl });
+  await ensureSchemaExists({ host, port, username, password, database, schema: 'public', ssl });
+
+  const connection = { type: 'postgres' as const, host, port, username, password, database, ssl: ssl ? { rejectUnauthorized: false } : false };
+
+  // Products/Categories/Orders/OrderItems are owned by store-admin's EF Core migrations
+  // (single shared schema - see openspec/specs/database). TypeORM must never auto-sync
+  // those tables. User/PasswordResetToken are exclusively store-shop's, so a short-lived
+  // DataSource scoped to just those two synchronizes them on boot without touching
+  // anything EF Core owns.
+  const ownedTablesDataSource = new DataSource({
+    ...connection,
+    entities: [User, PasswordResetToken],
+    synchronize: true,
+    logging: false
+  });
+  await ownedTablesDataSource.initialize();
+  await ownedTablesDataSource.destroy();
 
   return {
-    type: 'postgres',
-    host,
-    port,
-    username,
-    password,
-    database,
-    schema,
-    ssl: ssl ? { rejectUnauthorized: false } : false,
-    entities: [Category, Product, User, Order, OrderItem, Supplier, PasswordResetToken],
-    // Scaffold project: schema is kept in sync automatically instead of via migrations.
-    // Swap to migrations before running this against real production data.
-    synchronize: true,
+    ...connection,
+    entities: [Category, Product, User, Order, OrderItem, PasswordResetToken],
+    synchronize: false,
     logging: false
   };
 }

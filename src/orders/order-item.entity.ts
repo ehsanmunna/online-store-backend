@@ -4,28 +4,28 @@ import { Order } from './order.entity';
 import { Product } from '../products/product.entity';
 import { DecimalTransformer } from '../common/decimal.transformer';
 
-@Entity('order_items')
+@Entity('OrderItems')
 export class OrderItem extends BaseEntity {
   @ManyToOne(() => Order, (order) => order.items, { onDelete: 'CASCADE' })
-  @JoinColumn({ name: 'order_id' })
+  @JoinColumn({ name: 'OrderId' })
   order: Order;
 
   @RelationId((item: OrderItem) => item.order)
   orderId: string;
 
   @ManyToOne(() => Product, { onDelete: 'RESTRICT' })
-  @JoinColumn({ name: 'product_id' })
+  @JoinColumn({ name: 'ProductId' })
   product: Product;
 
   @RelationId((item: OrderItem) => item.product)
   productId: string;
 
-  @Column({ name: 'product_name' })
+  @Column({ name: 'ProductName' })
   productName: string;
 
-  @Column({ type: 'int' })
+  @Column({ name: 'Quantity', type: 'int' })
   quantity: number;
 
-  @Column({ name: 'unit_price', type: 'decimal', precision: 18, scale: 2, transformer: DecimalTransformer })
+  @Column({ name: 'UnitPrice', type: 'decimal', precision: 18, scale: 2, transformer: DecimalTransformer })
   unitPrice: number;
 }

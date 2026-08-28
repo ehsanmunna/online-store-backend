@@ -5,10 +5,9 @@ import { OrderItem } from './order-item.entity';
 import { Product } from '../products/product.entity';
 import { OrdersService } from './orders.service';
 import { OrdersController } from './orders.controller';
-import { MessagingModule } from '../messaging/messaging.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Order, OrderItem, Product]), MessagingModule],
+  imports: [TypeOrmModule.forFeature([Order, OrderItem, Product])],
   controllers: [OrdersController],
   providers: [OrdersService]
 })

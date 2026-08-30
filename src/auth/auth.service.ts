@@ -5,7 +5,9 @@ import * as bcrypt from 'bcrypt';
 import * as crypto from 'crypto';
 import { UsersService } from '../users/users.service';
 import { TokensService } from '../tokens/tokens.service';
+import { RolesService } from '../roles/roles.service';
 import { User } from '../users/user.entity';
+import * as passwordHasher from './aspnet-identity-password-hasher';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { AuthResponseDto } from './dto/auth-response.dto';
@@ -21,6 +23,7 @@ export class AuthService {
   constructor(
     private readonly usersService: UsersService,
     private readonly tokensService: TokensService,
+    private readonly rolesService: RolesService,
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService
   ) {}
@@ -31,7 +34,7 @@ export class AuthService {
       throw new BadRequestException('A user with this email already exists.');
     }
 
-    const passwordHash = await bcrypt.hash(dto.password, SALT_ROUNDS);
+    const passwordHash = await passwordHasher.hash(dto.password);
     const user = await this.usersService.create({
       email: dto.email,
       passwordHash,
@@ -39,16 +42,18 @@ export class AuthService {
       lastName: dto.lastName
     });
 
+    await this.rolesService.ensureCustomerRoleAndAssign(user.id);
+
     return this.buildAuthResponse(user);
   }
 
   async login(dto: LoginDto): Promise<AuthResponseDto> {
     const user = await this.usersService.findByEmail(dto.email);
-    if (!user) {
+    if (!user || !user.passwordHash) {
       throw new UnauthorizedException('Invalid email or password.');
     }
 
-    const isValid = await bcrypt.compare(dto.password, user.passwordHash);
+    const isValid = await passwordHasher.verify(dto.password, user.passwordHash);
     if (!isValid) {
       throw new UnauthorizedException('Invalid email or password.');
     }
@@ -58,7 +63,7 @@ export class AuthService {
 
   async forgotPassword(dto: ForgotPasswordDto): Promise<{ message: string }> {
     const user = await this.usersService.findByEmail(dto.email);
-    
+
     // Always return success to prevent user enumeration
     if (!user) {
       return { message: 'If an account with that email exists, a password reset link has been sent.' };
@@ -87,7 +92,7 @@ export class AuthService {
     for (const t of tokens) {
       if (t.usedAt) continue;
       if (t.expiresAt < new Date()) continue;
-      
+
       const isValid = await bcrypt.compare(dto.token, t.tokenHash);
       if (isValid) {
         validToken = t;
@@ -105,7 +110,7 @@ export class AuthService {
       throw new BadRequestException('User not found.');
     }
 
-    const passwordHash = await bcrypt.hash(dto.newPassword, SALT_ROUNDS);
+    const passwordHash = await passwordHasher.hash(dto.newPassword);
     await this.usersService.updatePassword(user.id, passwordHash);
 
     // Mark token as used
@@ -114,13 +119,15 @@ export class AuthService {
     return { message: 'Password has been reset successfully.' };
   }
 
-  private buildAuthResponse(user: User): AuthResponseDto {
+  private async buildAuthResponse(user: User): Promise<AuthResponseDto> {
     const expiresIn = this.configService.get<string>('JWT_EXPIRES_IN', '1h');
+    const roles = await this.rolesService.findRoleNamesForUser(user.id);
     const payload: JwtPayload = {
       sub: user.id,
-      email: user.email,
+      email: user.email ?? '',
       firstName: user.firstName,
-      lastName: user.lastName
+      lastName: user.lastName,
+      roles
     };
 
     const accessToken = this.jwtService.sign(payload, { expiresIn });
@@ -129,10 +136,10 @@ export class AuthService {
     return {
       accessToken,
       expiresAtUtc,
-      email: user.email,
+      email: user.email ?? '',
       firstName: user.firstName,
       lastName: user.lastName,
-      roles: ['Customer']
+      roles
     };
   }
 }

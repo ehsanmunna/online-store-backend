@@ -1,7 +1,7 @@
 import { Column, Entity, Index } from 'typeorm';
 import { BaseEntity } from '../common/base.entity';
 
-@Entity('password_reset_tokens')
+@Entity({ name: 'password_reset_tokens', schema: 'shop' })
 export class PasswordResetToken extends BaseEntity {
   @Index()
   @Column({ name: 'user_id' })

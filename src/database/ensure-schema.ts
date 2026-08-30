@@ -1,23 +1,24 @@
 import { Logger } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 
-export interface EnsureSchemaOptions {
+export interface DatabaseConnectionOptions {
   host: string;
   port: number;
   username: string;
   password: string;
   database: string;
-  schema: string;
   ssl?: boolean;
+}
+
+export interface EnsureSchemaOptions extends DatabaseConnectionOptions {
+  schema: string;
 }
 
 const logger = new Logger('ensureSchemaExists');
 const MAX_CONNECT_ATTEMPTS = 5;
 const RETRY_DELAY_MS = 3000;
 
-// TypeORM's `synchronize: true` assumes the target schema already exists and
-// fails with "schema does not exist" otherwise - it does not create it.
-export async function ensureSchemaExists(options: EnsureSchemaOptions): Promise<void> {
+async function connectWithRetry(options: DatabaseConnectionOptions): Promise<DataSource> {
   const dataSource = new DataSource({
     type: 'postgres',
     host: options.host,
@@ -33,7 +34,7 @@ export async function ensureSchemaExists(options: EnsureSchemaOptions): Promise<
   for (let attempt = 1; attempt <= MAX_CONNECT_ATTEMPTS; attempt++) {
     try {
       await dataSource.initialize();
-      break;
+      return dataSource;
     } catch (err) {
       if (attempt === MAX_CONNECT_ATTEMPTS) throw err;
       logger.warn(
@@ -42,7 +43,13 @@ export async function ensureSchemaExists(options: EnsureSchemaOptions): Promise<
       await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
     }
   }
+  throw new Error('unreachable');
+}
 
+// TypeORM's `synchronize: true` assumes the target schema already exists and
+// fails with "schema does not exist" otherwise - it does not create it.
+export async function ensureSchemaExists(options: EnsureSchemaOptions): Promise<void> {
+  const dataSource = await connectWithRetry(options);
   try {
     await dataSource.query(`CREATE SCHEMA IF NOT EXISTS "${options.schema}"`);
   } finally {

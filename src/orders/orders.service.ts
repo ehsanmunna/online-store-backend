@@ -22,14 +22,14 @@ export class OrdersService {
     // Deliberately two queries: paginating with a joined one-to-many (items) in a single
     // query applies LIMIT/OFFSET to the flattened joined rows, not to distinct orders, and
     // silently drops/duplicates rows. Page over bare orders first, then hydrate with items.
-    const qb = this.ordersRepository.createQueryBuilder('order').where('order."UserId" = :userId', { userId });
+    const qb = this.ordersRepository.createQueryBuilder('order').where('"order"."UserId" = :userId', { userId });
 
     if (query.status) {
-      qb.andWhere('order."Status" = :status', { status: query.status });
+      qb.andWhere('"order"."Status" = :status', { status: query.status });
     }
 
     if (query.search) {
-      qb.andWhere('order."OrderNumber" ILIKE :search', { search: `%${query.search}%` });
+      qb.andWhere('"order"."OrderNumber" ILIKE :search', { search: `%${query.search}%` });
     }
 
     const page = query.page ?? 1;
